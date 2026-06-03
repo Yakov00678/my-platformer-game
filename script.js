@@ -32,7 +32,7 @@ let coinCounts = {
 let player = { x: 0, y: 0, vx: 0, vy: 0, w: 30, h: 30, el: null };
 let finishRaund = [];
 let platforms = [];
-let coins = []; 
+let coins = [];
 const keys = { left: false, right: false, down: false };
 
 // СЮЖЕТНЫЙ ПЕРСОНАЖ (NPC)
@@ -42,13 +42,13 @@ let isDialogueOpen = false;
 document.addEventListener('keydown', e => {
   if (isDialogueOpen) {
     if (e.key.toLowerCase() === 'e' || e.key.toLowerCase() === 'у') closeDialogue();
-    return; 
+    return;
   }
 
   if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
   if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
   if (e.key === 'ArrowDown' || e.key === 's') keys.down = true;
-  
+
   if ((e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') && onGround) {
     player.vy = JUMP_FORCE;
     onGround = false;
@@ -62,12 +62,12 @@ document.addEventListener('keydown', e => {
     // 2. Проверяем телепортацию с эффектом вспышки
     portals.forEach(p => {
       if (player.x < p.x + p.w && player.x + player.w > p.x &&
-          player.y < p.y + p.h && player.y + player.h > p.y) {
-        
+        player.y < p.y + p.h && player.y + player.h > p.y) {
+
         const flash = document.getElementById('teleport-flash');
         if (flash) {
           flash.style.opacity = '1'; // Плавно затеняем экран
-          
+
           setTimeout(() => {
             player.x = p.targetX;
             player.y = p.targetY;
@@ -119,13 +119,13 @@ function createPlatform(x, y, w, h) {
 
 function createGroundPlatform(x, y, w, h) {
   const el = document.createElement('div');
-  el.className = 'platform ground-layer'; 
+  el.className = 'platform ground-layer';
   el.style.cssText = `width:${w}px; height:${h}px; left:${x}px; top:${y}px; position: absolute;`;
   gameArea.appendChild(el);
   return { x, y, w, h, el };
 }
 
-function createFinishPlatform(x, y, w, h){
+function createFinishPlatform(x, y, w, h) {
   const el = document.createElement('div');
   el.className = 'finishRaund';
   el.style.cssText = `width:${w}px; height:${h}px; position: absolute;`;
@@ -135,7 +135,7 @@ function createFinishPlatform(x, y, w, h){
 
 function createCoin(x, y, type) {
   const el = document.createElement('div');
-  el.className = `coin c-${type}`; 
+  el.className = `coin c-${type}`;
   el.style.cssText = `position: absolute; left:${x}px; top:${y}px;`;
   gameArea.appendChild(el);
   return { x, y, w: 14, h: 14, el, type, value: 1, isCollected: false };
@@ -179,15 +179,15 @@ function closeDialogue() {
 }
 function initLevel() {
   gameArea.innerHTML = '';
-  
+
   const flashEl = document.createElement('div');
   flashEl.id = 'teleport-flash';
   gameArea.appendChild(flashEl);
 
   platforms = [];
   finishRaund = [];
-  coins = []; 
-  portals = []; 
+  coins = [];
+  portals = [];
   closeDialogue();
   cameraX = 0;
 
@@ -214,14 +214,29 @@ function initLevel() {
 
   platforms.push(createPlatform(1020, areaH - 360, 100, 20));
   platforms.push(createPlatform(1020, areaH - 300, 100, 20));
-  platforms.push(createPlatform(600, areaH - 140, 170, 100)); 
+  platforms.push(createPlatform(600, areaH - 140, 170, 100));
 
   platforms.push(createPlatform(1200, areaH - 260, 200, 20));
   platforms.push(createPlatform(WORLD_WIDTH - 300, areaH - 180, 150, 20));
 
-  // === ТЕЛЕПОРТЫ НА КАРТЕ ===
-  portals.push(createPortal(450, areaH - 230, 1250, areaH - 320));
-  portals.push(createPortal(1300, areaH - 290, 80, areaH - 200));
+  platforms.push(createPlatform(1200, areaH - 660, 200, 20));
+
+  // === ТЕЛЕПОРТЫ НА КАРТЕ (ИСПРАВЛЕНО: СВЯЗАННЫЕ ДВЕРИ) ===
+  // Создаем две двери на карте. Координаты выхода пока ставим 0, 0
+  const portalA = createPortal(680, areaH - 70, 0, 0);
+  const portalB = createPortal(1300, areaH - 690, 0, 0);
+
+  // Связываем Дверь А с Дверью Б (+15 вбок, чтобы персонаж не телепортировался бесконечно туда-сюда)
+  portalA.targetX = portalB.x + 15;
+  portalA.targetY = portalB.y;
+
+  // Связываем Дверь Б с Дверью А
+  portalB.targetX = portalA.x + 15;
+  portalB.targetY = portalA.y;
+
+  // Добавляем созданные двери в рабочий массив игры
+  portals.push(portalA);
+  portals.push(portalB);
 
   // Портал финиша
   finishRaund.push(createFinishPlatform(WORLD_WIDTH - 150, areaH - 150, 100, 20));
@@ -234,18 +249,19 @@ function initLevel() {
   // Спавн игрока
   player.el = document.createElement('div');
   player.el.className = 'player';
-  const playerColor = '#3b82f6'; 
+  const playerColor = '#3b82f6';
   player.el.style.background = playerColor;
   player.el.style.boxShadow = `0 0 15px ${playerColor}`;
   gameArea.appendChild(player.el);
-  
-  player.x = 40; 
-  player.y = areaH - 220; 
-  player.vx = 0; 
+
+  player.x = 40;
+  player.y = areaH - 220;
+  player.vx = 0;
   player.vy = 0;
-  
+
   updateStatusText();
 }
+
 function update() {
   if (!isPlaying || isPaused) return;
 
@@ -255,7 +271,7 @@ function update() {
     else if (keys.right) player.vx = MOVE_SPEED;
     else player.vx *= 0.85;
   } else {
-    player.vx = 0; 
+    player.vx = 0;
   }
 
   // Физика гравитации
@@ -265,7 +281,7 @@ function update() {
 
   const areaW = gameArea.clientWidth;
   const areaH = gameArea.clientHeight;
-  
+
   if (player.x < 0) player.x = 0;
   if (player.x + player.w > WORLD_WIDTH) player.x = WORLD_WIDTH - player.w;
 
@@ -282,16 +298,33 @@ function update() {
   if (targetCameraX < areaW - WORLD_WIDTH) targetCameraX = areaW - WORLD_WIDTH;
   cameraX += (targetCameraX - cameraX) * 0.1;
 
-  // Столкновение игрока с платформами
+  // Столкновение игрока с платформами (ИСПРАВЛЕНО: Защита от пролетания на высокой скорости)
   onGround = false;
   platforms.forEach(p => {
     const isGround = p.el.classList.contains('ground-layer');
-    if ((!keys.down || isGround) && 
-      player.x < p.x + p.w && player.x + player.w > p.x &&
-      player.y + player.h >= p.y && player.y + player.h <= p.y + 15 && player.vy >= 0) {
-      player.y = p.y - player.h;
-      player.vy = 0;
-      onGround = true;
+
+    // 1. Проверяем, пересекаются ли игрок и платформа по горизонтали (X)
+    const isWithinX = player.x < p.x + p.w && player.x + player.w > p.x;
+
+    // 2. Проверяем, находился ли игрок НАД платформой в ПРОШЛОМ кадре
+    const wasAbove = player.y + player.h - player.vy <= p.y + 2;
+
+    // 3. Проверяем, находится ли игрок НАД или ВНУТРИ платформы в ТЕКУЩЕМ кадре
+    const isInsideOrBelow = player.y + player.h >= p.y;
+
+    // Игрок должен падать (vy >= 0) и находиться в границах платформы по X
+    if (player.vy >= 0 && isWithinX && wasAbove && isInsideOrBelow) {
+
+      // Если нажата кнопка вниз и это полуплатформа (НЕ земля) — проваливаемся
+      if (keys.down && !isGround) {
+        player.y += 5;     // Слегка проталкиваем игрока сквозь край платформы
+        keys.down = false; // Мгновенно выключаем флаг, чтобы не пролететь следующую ниже!
+      } else {
+        // Жесткое приземление на платформу (даже при падении на огромной скорости)
+        player.y = p.y - player.h;
+        player.vy = 0;
+        onGround = true;
+      }
     }
   });
 
@@ -299,15 +332,15 @@ function update() {
   coins.forEach(c => {
     if (c.isCollected) return;
     if (player.x < c.x + c.w && player.x + player.w > c.x &&
-        player.y < c.y + c.h && player.y + player.h > c.y) {
-      
+      player.y < c.y + c.h && player.y + player.h > c.y) {
+
       c.isCollected = true;
       c.el.style.display = 'none';
-      
+
       if (c.type === 'blue') coinCounts.blue += 1;
       else if (c.type === 'green') coinCounts.green += 1;
       else if (c.type === 'red') coinCounts.red += 1;
-      
+
       updateStatusText();
     }
   });
@@ -316,7 +349,7 @@ function update() {
   let inPortalThisFrame = false;
   portals.forEach(p => {
     const isTouchingPortal = player.x < p.x + p.w && player.x + player.w > p.x &&
-                             player.y < p.y + p.h && player.y + player.h > p.y;
+      player.y < p.y + p.h && player.y + player.h > p.y;
     if (isTouchingPortal) {
       inPortalThisFrame = true;
     }
@@ -348,7 +381,7 @@ function update() {
     gameArea.appendChild(hintEl);
   }
   const distToNPC = Math.sqrt(Math.pow((player.x - npcTriangle.x), 2) + Math.pow((player.y - npcTriangle.y), 2));
-  
+
   if (distToNPC < 80 && !isDialogueOpen) {
     if (hintEl) hintEl.classList.add('active');
   } else {
@@ -368,7 +401,7 @@ function update() {
     hintEl.style.left = (npcTriangle.x + npcTriangle.w / 2 - 13 + cameraX) + 'px';
     hintEl.style.top = (npcTriangle.y - 35) + 'px';
   }
-  
+
   let dialogEl = document.getElementById('dialogUE-box');
   if (dialogEl && isDialogueOpen) {
     dialogEl.style.left = (npcTriangle.x + npcTriangle.w / 2 - 110 + cameraX) + 'px';
@@ -402,11 +435,11 @@ function update() {
 // Логика кнопок меню
 btnPlay.addEventListener('click', () => {
   if (!isPlaying) {
-    isPlaying = true; 
+    isPlaying = true;
     isPaused = false;
     initLevel();
-    btnPlay.disabled = true; 
-    btnPause.disabled = false; 
+    btnPlay.disabled = true;
+    btnPause.disabled = false;
     btnRestart.disabled = false;
     cancelAnimationFrame(animationId);
     animationId = requestAnimationFrame(update);
@@ -425,18 +458,18 @@ btnPause.addEventListener('click', () => {
 });
 
 btnRestart.addEventListener('click', () => {
-  isPlaying = false; 
+  isPlaying = false;
   isPaused = false;
-  coinCounts.blue = 0; 
-  coinCounts.green = 0; 
+  coinCounts.blue = 0;
+  coinCounts.green = 0;
   coinCounts.red = 0;
   cancelAnimationFrame(animationId);
   gameArea.innerHTML = '<div class="placeholder-text">Игровое поле</div>';
-  btnPlay.disabled = false; 
-  btnPause.disabled = true; 
+  btnPlay.disabled = false;
+  btnPause.disabled = true;
   btnPause.textContent = '⏸️ Пауза';
   btnRestart.disabled = true;
   statusEl.textContent = 'Нажмите "Играть" для старта';
 });
 
-btnRules.addEventListener('click', () => alert('A D — движение\nW или Пробел — прыжок\nS или Стрелка Вниз — спрыгнуть\nE — диалоги'));
+btnRules.addEventListener('click', () => alert('A D — движение\nW или Пробел — прыжок\nS или Стрелка Вниз — спрыгнуть\nE — действие'));
