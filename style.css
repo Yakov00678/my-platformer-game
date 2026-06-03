@@ -1,0 +1,287 @@
+* { 
+  box-sizing: border-box; 
+  margin: 0; 
+  padding: 0; 
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+  height: 100vh;
+  overflow: hidden; /* Убираем скролл самой страницы браузера */
+}
+
+.page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 10px;
+  gap: 10px;
+}
+
+/* === ВЕРХНИЙ БЛОК: МЕНЮ И КНОПКИ === */
+.menu-block {
+  background: #1e293b;
+  padding: 15px 20px;
+  border-radius: 12px;
+  border: 2px solid #334155;
+  text-align: center;
+  flex-shrink: 0; /* Запрещаем блоку сжиматься по вертикали */
+}
+
+.menu-block h1 { 
+  font-size: 1.5rem; 
+  margin-bottom: 10px; 
+  color: #38bdf8; 
+}
+
+.menu-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.menu-buttons button {
+  padding: 8px 16px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  background: #334155;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  transition: 0.2s;
+}
+
+.menu-buttons button:hover:not(:disabled) { 
+  background: #475569; 
+}
+
+.menu-buttons button:disabled { 
+  opacity: 0.4; 
+  cursor: not-allowed; 
+}
+
+#game-status { 
+  font-size: 0.9rem; 
+  color: #94a3b8; 
+  min-height: 1.2em; 
+}
+
+/* === НИЖНИЙ БЛОК: ИГРОВОЕ ПОЛЕ === */
+.game-block {
+  flex: 1; /* Занимает всё оставшееся вертикальное пространство экрана */
+  background: #020617;
+  border-radius: 12px;
+  border: 2px solid #334155;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#game-area {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background: linear-gradient(to bottom, #1e293b, #0f172a);
+}
+
+.placeholder-text {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  color: #475569;
+  font-size: 1.2rem;
+  pointer-events: none;
+}
+
+/* === ИГРОВЫЕ ОБЪЕКТЫ === */
+
+/* Игрок (Стильный неоновый синий куб) */
+.player { 
+  width: 30px; 
+  height: 30px; 
+  position: absolute;
+  border-radius: 6px;
+}
+
+/* Обычные платформы (Цвет задается динамически из JS) */
+.platform { 
+  position: absolute; 
+  border-radius: 4px; 
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3), 0 0 6px rgba(255, 255, 255, 0.1); 
+}
+
+/* Финишный неоновый портал (Ярко-розовый) */
+.finishRaund {
+  position: absolute; 
+  background: #ff007f; 
+  border-radius: 4px; 
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3), 0 0 20px #ff007f;
+}
+
+/* === СЮЖЕТНЫЙ ПЕРСОНАЖ И ДИАЛОГИ === */
+
+/* NPC Треугольник (Золотистый) */
+.npc-triangle {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-left: 15px solid transparent;
+  border-right: 15px solid transparent;
+  border-bottom: 30px solid #f59e0b;
+  filter: drop-shadow(0 0 8px #f59e0b);
+}
+
+/* Кнопка подсказки [E], парящая над NPC */
+#npc-hint-e {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  background: #1e293b;
+  border: 2px solid #f59e0b;
+  border-radius: 6px;
+  color: #f59e0b;
+  font-family: monospace;
+  font-weight: bold;
+  font-size: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 0 5px rgba(245, 158, 11, 0.3);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Состояние включения подсказки при приближении игрока */
+#npc-hint-e.active {
+  opacity: 1;
+  transform: scale(1);
+  box-shadow: 0 0 15px #f59e0b, inset 0 0 4px #f59e0b;
+  animation: pulseHint 1.5s infinite alternate;
+}
+
+/* Плавная левитация подсказки вверх-вниз */
+@keyframes pulseHint {
+  from { transform: scale(1) translateY(0); }
+  to { transform: scale(1.05) translateY(-3px); }
+}
+
+/* Окно диалога с сюжетом */
+/* Новое всплывающее облачко диалога (Парит над NPC) */
+#dialogUE-box {
+  display: none;
+  position: absolute; /* Переключаем на абсолютное позиционирование внутри игрового мира */
+  width: 220px; /* Уменьшили ширину, чтобы оно аккуратно висело над головой */
+  background: rgba(15, 23, 42, 0.95);
+  border: 2px solid #f59e0b;
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.3);
+  z-index: 100;
+}
+
+/* Красивый треугольный хвостик бабла снизу по центру */
+#dialogUE-box::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 10px solid #f59e0b; /* Цвет хвостика совпадает с рамкой */
+}
+
+.dialogUE-content p {
+  font-size: 0.85rem; /* Сделали шрифт чуть компактнее для маленького окошка */
+  line-height: 1.3;
+  color: #f8fafc;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.dialogUE-hint {
+  display: block;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-align: center;
+  font-weight: bold;
+}
+
+
+/* Базовый класс монетки */
+.coin {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  /* Превращаем квадрат в красивый ромб, как в классических играх */
+  transform: rotate(45deg); 
+  animation: coinFloat 1.2s infinite alternate ease-in-out;
+}
+
+/* Эффект плавного покачивания монеток в воздухе */
+@keyframes coinFloat {
+  from { margin-top: 0px; }
+  to { margin-top: -6px; }
+}
+
+/* Синяя обычная монетка (+1) */
+.coin.c-blue {
+  background: #00d2ff;
+  box-shadow: 0 0 12px #00d2ff, inset 0 0 3px #fff;
+}
+
+/* Зеленая редкая монетка (+2) */
+.coin.c-green {
+  background: #10b981;
+  box-shadow: 0 0 12px #10b981, inset 0 0 3px #fff;
+}
+
+/* Красная драгоценная монетка (+5) */
+.coin.c-red {
+  background: #ef4444;
+  box-shadow: 0 0 12px #ef4444, inset 0 0 3px #fff;
+}
+
+/* Особый стиль для нижней платформы-земли */
+.platform.ground-layer {
+  background: #1e293b !important; /* Насыщенный тёмно-серый цвет */
+  border-top: 3px solid #475569;   /* Светлая линия-граница сверху */
+  box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.5); /* Плотная тень, направленная вверх */
+  border-radius: 0px; /* Убираем скругление углов, так как это сплошной пол */
+}
+
+.portal-gate {
+  background: #25b5ff; /* Голубой цвет как на картинке */
+  border: 4px solid #111111; /* Плотная черная рамка */
+  /* Скругляем только верхний левый и верхний правый углы */
+  border-top-left-radius: 60px;
+  border-top-right-radius: 60px;
+  box-sizing: border-box;
+  box-shadow: 0 0 15px rgba(37, 181, 255, 0.6); /* Эффект свечения */
+}
+
+#teleport-flash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000000; /* Цвет вспышки (можно заменить на #25b5ff для голубого свечения) */
+  opacity: 0;
+  pointer-events: none; /* Чтобы экран не мешал кликать по кнопкам меню */
+  z-index: 9999; /* Поверх всех элементов игры */
+  transition: opacity 0.15s ease-in-out; /* Скорость проявления и исчезновения */
+}
